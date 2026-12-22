@@ -219,7 +219,7 @@ def publish_release(
 
     env = os.environ.copy()
     existing = get_release_by_tag(REPO, tag)
-    latest_args = ["--latest"] if mark_latest else []
+    latest_args = ["--latest"] if mark_latest else ["--latest=false"]
 
     if existing is None:
         command = [

@@ -104,6 +104,6 @@ def process(
         output_files,
         message,
         f"NewX {latest_version.version}",
-        mark_latest=False,
+        mark_latest=True,
     )
     report_to_telegram(tag=tag)
