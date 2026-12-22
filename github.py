@@ -7,7 +7,7 @@ import requests
 REQUEST_TIMEOUT_SECONDS = 30
 
 
-def _api_headers() -> dict[str, str]:
+def api_headers() -> dict[str, str]:
     """GitHub REST headers. Private repos need GITHUB_TOKEN (Actions provides it)."""
     headers = {
         "Accept": "application/vnd.github+json",
@@ -48,7 +48,7 @@ def _to_github_release(release) -> GithubRelease:
 
 
 def _fetch_release(url: str) -> GithubRelease | None:
-    response = requests.get(url, headers=_api_headers(), timeout=REQUEST_TIMEOUT_SECONDS)
+    response = requests.get(url, headers=api_headers(), timeout=REQUEST_TIMEOUT_SECONDS)
 
     if response.status_code == 404:
         return None
@@ -59,7 +59,7 @@ def _fetch_release(url: str) -> GithubRelease | None:
 
 def list_releases(repo_url: str, per_page: int = 30) -> list[GithubRelease]:
     url = f"https://api.github.com/repos/{repo_url}/releases?per_page={per_page}"
-    response = requests.get(url, headers=_api_headers(), timeout=REQUEST_TIMEOUT_SECONDS)
+    response = requests.get(url, headers=api_headers(), timeout=REQUEST_TIMEOUT_SECONDS)
     if response.status_code == 404:
         return []
     response.raise_for_status()

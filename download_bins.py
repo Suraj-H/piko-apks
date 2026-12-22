@@ -4,6 +4,7 @@ import time
 
 import requests
 
+from github import api_headers
 from utils import download
 
 X_SHIM_VERSION = os.environ.get("X_SHIM_VERSION")
@@ -37,7 +38,7 @@ def get_latest_github_release(
     url = f"https://api.github.com/repos/{repo}/releases"
     response = None
     for attempt in range(3):
-        response = requests.get(url, timeout=30)
+        response = requests.get(url, headers=api_headers(), timeout=30)
         if response.status_code == 200:
             break
         if attempt < 2:
