@@ -24,7 +24,9 @@ def build_apks(latest_version: Version, patch_files: list[str], bundle_path: str
         MORPHE_CLI,
         patch_files,
         bundle_path,
-        includes=None,
+        # The branding patch is disabled by default in Piko, so it must be
+        # enabled explicitly; leaving it out of excludes is not enough.
+        includes=[TWITTER_BRANDING_PATCH],
         excludes=[
             patch
             for patch in DEFAULT_EXCLUDES

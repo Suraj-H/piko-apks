@@ -9,7 +9,6 @@ from build_planner import create_build_plan
 from constants import REPO
 from download_bins import (
     get_latest_morphe_patches_release,
-    get_latest_piko_newx_release,
     get_latest_piko_release,
     normalize_morphe_tag,
 )
@@ -24,12 +23,12 @@ def is_force_build() -> bool:
 def build_newx_app(*, manual_version: str | None = None) -> None:
     from apps.newx import policy
 
-    patches_release = get_latest_piko_newx_release()
+    patches_release = get_latest_piko_release(include_prereleases=True)
     patches_version = patches_release["tag_name"].removeprefix("v")
-    print(f"[newx] Latest piko-newx release: {patches_release['tag_name']}")
+    print(f"[newx] Latest piko release: {patches_release['tag_name']}")
 
     supported_versions = policy.fetch_supported_versions(patches_release["tag_name"])
-    print(f"[newx] piko-newx target version: {', '.join(supported_versions)}")
+    print(f"[newx] Piko-supported NewX versions: {', '.join(supported_versions)}")
 
     app = get_app(NEWX_APP_ID)
     latest_version = app.resolve_version(supported_versions, manual_version)

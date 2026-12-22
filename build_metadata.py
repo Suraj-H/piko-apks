@@ -156,7 +156,7 @@ def format_newx_release_notes(
     patches_version = patches_tag.removeprefix("v")
     metadata = format_newx_metadata(app_version, patches_source, patches_version)
     return f"""Changelogs:
-[piko-newx-{patches_tag}]({patches_url})
+[piko-{patches_tag}]({patches_url})
 
 X {app_version} (NewX)
 

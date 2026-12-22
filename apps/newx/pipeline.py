@@ -4,14 +4,14 @@ from apkmirror import Version, version_page_exists
 from apps.mindicator.bundle import require_arm64_bundle
 from apps.newx import policy, variants
 from apps.shared import (
-    NEWX_PATCHES,
+    PIKO_PATCHES,
     apkm_input_for,
     ensure_build_cache,
     select_arm64_bundle_variant,
     x_version_page,
 )
 from build_metadata import format_newx_release_notes
-from download_bins import download_apksig, download_morphe_cli, download_piko_newx_patches
+from download_bins import download_apksig, download_morphe_cli, download_piko_patches
 from utils import panic, publish_release, report_to_telegram
 
 import apkmirror
@@ -55,7 +55,7 @@ def process(
     if manual_version is None and latest_version.version not in supported_versions:
         allowed = ", ".join(supported_versions)
         panic(
-            f"Unsupported X version {latest_version.version} for piko-newx. "
+            f"Unsupported X version {latest_version.version} for Piko NewX. "
             f"Supported builds: {allowed}"
         )
 
@@ -72,7 +72,7 @@ def process(
 
     download_morphe_cli(include_prereleases=True)
     download_apksig()
-    download_piko_newx_patches(version=patches_release["tag_name"])
+    download_piko_patches(include_prereleases=True, version=patches_release["tag_name"])
 
     message = format_newx_release_notes(
         app_version=latest_version.version,
@@ -83,7 +83,7 @@ def process(
 
     output_files = variants.build_apks(
         latest_version,
-        [NEWX_PATCHES],
+        [PIKO_PATCHES],
         bundle_input,
     )
 

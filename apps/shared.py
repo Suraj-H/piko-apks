@@ -5,7 +5,6 @@ from apkmirror import Variant, Version
 
 APKM_INPUT_DIR = "build-cache"
 PIKO_PATCHES = "bins/patches.mpp"
-NEWX_PATCHES = "bins/newx-patches.mpp"
 MORPHE_PATCHES = "bins/morphe-patches.mpp"
 X_SHIM_PATCHES = "bins/x-shim.mpp"
 MORPHE_CLI = "bins/morphe-cli.jar"

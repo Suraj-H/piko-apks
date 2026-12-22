@@ -1,11 +1,14 @@
 import requests
 
-from download_bins import PIKO_NEWX_REPO, fetch_piko_newx_bundle
+from apps.shared import extract_piko_target_versions
 
-PATCHES_SOURCE = PIKO_NEWX_REPO
+# NewX patches moved from the archived crimera/piko-newx repo into main Piko.
+PATCHES_SOURCE = "crimera/piko"
+PIKO_CONSTANTS_PATH = "patches/src/main/kotlin/app/crimera/patches/newx/utils/Constants.kt"
 
-FALLBACK_PATCHES_VERSION = "3.19.0"
-FALLBACK_SUPPORTED_VERSIONS: tuple[str, ...] = ("12.24.0-prod.02",)
+FALLBACK_SUPPORTED_VERSIONS: tuple[str, ...] = ("12.53.0-prod.01",)
+
+_COMPATIBILITY_NEW_X_START = "val COMPATIBILITY_NEW_X ="
 
 DEFAULT_EXCLUDES: tuple[str, ...] = (
     "NewX: Restore Twitter branding",
@@ -21,22 +24,21 @@ def parse_version_tuple(version: str) -> tuple[int, ...]:
     return tuple(int(part) for part in base.split("."))
 
 
-def fetch_bundle_metadata(patches_ref: str) -> dict:
+def fetch_supported_versions(piko_ref: str) -> tuple[str, ...]:
+    url = f"https://raw.githubusercontent.com/crimera/piko/{piko_ref}/{PIKO_CONSTANTS_PATH}"
     try:
-        return fetch_piko_newx_bundle(patches_ref)
-    except (requests.RequestException, ValueError) as error:
-        print(f"Failed to fetch piko-newx bundle metadata from {patches_ref}: {error}")
-        return {}
+        response = requests.get(url, timeout=30)
+        response.raise_for_status()
+    except requests.RequestException as error:
+        print(f"Failed to fetch piko NewX supported versions from {piko_ref}: {error}")
+        return FALLBACK_SUPPORTED_VERSIONS
 
+    versions = extract_piko_target_versions(response.text, _COMPATIBILITY_NEW_X_START)
+    if not versions:
+        print("Failed to parse piko COMPATIBILITY_NEW_X block, using fallback versions")
+        return FALLBACK_SUPPORTED_VERSIONS
 
-def fetch_supported_versions(patches_ref: str) -> tuple[str, ...]:
-    metadata = fetch_bundle_metadata(patches_ref)
-    app_version = metadata.get("app_version")
-    if isinstance(app_version, str) and app_version:
-        return (app_version,)
-
-    print("piko-newx patches-bundle.json missing app_version, using fallback versions")
-    return FALLBACK_SUPPORTED_VERSIONS
+    return versions
 
 
 def resolve_pinned_version(
@@ -48,7 +50,7 @@ def resolve_pinned_version(
 
     ordered = sorted(supported_versions, key=parse_version_tuple, reverse=True)
     if not ordered:
-        raise ValueError("No supported X versions in piko-newx bundle metadata")
+        raise ValueError("No piko-supported NewX X versions")
     return ordered[0]
 
 
