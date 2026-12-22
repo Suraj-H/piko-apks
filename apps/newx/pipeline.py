@@ -1,4 +1,5 @@
 import os
+import shutil
 
 from apkmirror import Version, version_page_exists
 from apps.mindicator.bundle import require_arm64_bundle
@@ -62,9 +63,15 @@ def process(
     bundle_input = apkm_input_for(APP_ID, latest_version.version)
     ensure_build_cache()
 
-    variants_list = apkmirror.get_variants(latest_version)
-    download_link = select_arm64_bundle_variant(variants_list)
-    apkmirror.download_apk(download_link, bundle_input)
+    local_apk = os.environ.get("LOCAL_APK")
+    if local_apk:
+        # APKMirror blocks CI runners; LOCAL_APK builds from a bundle the
+        # user downloaded in their own browser.
+        shutil.copyfile(local_apk, bundle_input)
+    else:
+        variants_list = apkmirror.get_variants(latest_version)
+        download_link = select_arm64_bundle_variant(variants_list)
+        apkmirror.download_apk(download_link, bundle_input)
     if not os.path.exists(bundle_input):
         panic(f"Failed to download X apk bundle: {bundle_input}")
 
