@@ -40,13 +40,13 @@ def process(
 
     bundle_input = apkm_input_for(APP_ID, latest_version.version)
     ensure_build_cache()
+    download_apksig()
 
     download_source_bundle(latest_version.version, bundle_input)
     if not os.path.exists(bundle_input):
         panic(f"Failed to download m-Indicator bundle: {bundle_input}")
 
     download_morphe_cli(include_prereleases=True)
-    download_apksig()
     download_morphe_patches(version=patches_release["tag_name"])
 
     message = format_mindicator_release_notes(

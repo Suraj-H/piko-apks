@@ -13,7 +13,7 @@ Planned repo rename: `piko-apks` (currently may still be named `twitter-apk` on 
 | m-Indicator | `mi-{version}` | `mindicator-no-ads-v18.0.364-arm64-v8a.apk` |
 | NewX | `newx-{version}` | `x-newx-v12.53.0-prod.01.apk`, `twitter-newx-*.apk` |
 
-Each app publishes to its own release tag with independent rebuild logic. m-Indicator and NewX builds are dispatched manually via their own workflows (not the Monday scheduled release).
+Each app publishes to its own release tag with independent rebuild logic. Stock bundles are downloaded via the APKPure API (`api.pureapk.com`) with `arm64-v8a` selection, SHA-1 verification, and `apksig` signing-certificate verification against each app's official certificate (NewX also supports `LOCAL_APK=<path>` as an offline escape hatch; Uptodown remains a fallback for Instagram and m-Indicator). m-Indicator and NewX builds are dispatched manually via their own workflows (not the Monday scheduled release).
 
 ## Local usage
 
@@ -26,9 +26,10 @@ uv run main.py --app instagram    # Instagram only
 uv run main.py --app mindicator   # m-Indicator (strict morphe patches pin)
 uv run main.py --app newx         # NewX (newest X target in Piko's COMPATIBILITY_NEW_X)
 SKIP_PUBLISH=1 uv run main.py --app instagram
-uv run main.py --app x --m 1 --v 12.2.0-release.0
-uv run main.py --app instagram --m 1 --v 435.0.0.37.76
-uv run main.py --app mindicator --m 1 --v 18.0.364
+LOCAL_APK=/path/to/x.apkm SKIP_PUBLISH=1 uv run main.py --app newx
+uv run main.py --app x --m 1 --v 12.19.1-release.0
+uv run main.py --app instagram --m 1 --v 458.0.0.58.163
+uv run main.py --app mindicator --m 1 --v 18.0.365
 uv run main.py --app newx --m 1 --v 12.53.0-prod.01
 ```
 

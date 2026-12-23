@@ -1,7 +1,12 @@
+import re
+
 import requests
 
 from apkmirror import Version
 from apps.shared import PIKO_PATCHES, extract_piko_target_versions
+
+PACKAGE_NAME = "com.instagram.android"
+EXPECTED_SIGNATURE_SHA1 = "c56fb7d591ba6704df047fd98f535372fea00211"
 
 PIKO_CONSTANTS_PATH = (
     "patches/src/main/kotlin/app/crimera/patches/instagram/utils/Constants.kt"
@@ -38,6 +43,27 @@ def fetch_supported_versions(piko_ref: str) -> tuple[str, ...]:
         return FALLBACK_SUPPORTED_VERSIONS
 
     return versions
+
+
+def fetch_preferred_version_code(piko_ref: str, version_name: str) -> int | None:
+    url = (
+        f"https://raw.githubusercontent.com/crimera/piko/{piko_ref}/"
+        f"{PIKO_CONSTANTS_PATH}"
+    )
+    try:
+        response = requests.get(url, timeout=30)
+        response.raise_for_status()
+    except requests.RequestException:
+        return None
+
+    # Match only within the AppTarget(...) containing version_name (allowing nested mapOf(...)).
+    pattern = (
+        rf'version\s*=\s*"{re.escape(version_name)}"'
+        r"(?:(?!AppTarget\().)*?"
+        r"ARM64_V8A\s+to\s+(\d+)"
+    )
+    match = re.search(pattern, response.text, re.DOTALL)
+    return int(match.group(1)) if match else None
 
 
 def get_best_buildable_version(

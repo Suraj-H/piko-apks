@@ -1,11 +1,10 @@
 import os
 
-import apkmirror
 from apkmirror import Version
+from apps.common.apkpure import download_apkpure_bundle, list_version_names
 from apps.shared import (
     apkm_input_for,
     ensure_build_cache,
-    select_bundle_variant,
 )
 from apps.x import policy, variants
 from build_metadata import format_release_notes
@@ -19,7 +18,6 @@ from download_bins import (
 from utils import panic, publish_release, report_to_telegram
 
 APP_ID = "x"
-APKMIRROR_URL = "https://www.apkmirror.com/apk/x-corp/twitter/"
 
 
 def resolve_version(
@@ -27,20 +25,13 @@ def resolve_version(
     manual_version: str | None = None,
 ) -> Version:
     if manual_version:
-        from apps.shared import version_from_manual
+        return Version(version=manual_version, link="")
 
-        return version_from_manual(APP_ID, manual_version)
-
-    versions = apkmirror.get_versions(APKMIRROR_URL)
+    available_names = list_version_names(policy.PACKAGE_NAME)
+    versions = [Version(version=name, link="") for name in available_names]
     latest_version = policy.get_best_buildable_version(versions, supported_versions)
     if latest_version is None:
-        print(
-            "Piko-supported X version not in APKMirror's recent listing, "
-            "probing direct URLs"
-        )
-        latest_version = policy.resolve_supported_version_directly(supported_versions)
-    if latest_version is None:
-        panic("Could not find a supported X release version on APKMirror")
+        panic("Could not find a supported X release version on APKPure")
 
     if latest_version.version.find("release") < 0:
         panic("Latest supported X version is not a release version")
@@ -61,15 +52,17 @@ def process(
     if target.uses_x_shim:
         print(f"Using X-Shim {x_shim_version} for {latest_version.version}")
 
-    variants_list = apkmirror.get_variants(latest_version)
-    download_link = select_bundle_variant(variants_list)
-
-    apkmirror.download_apk(download_link, apkm_input)
+    download_apksig()
+    download_apkpure_bundle(
+        policy.PACKAGE_NAME,
+        latest_version.version,
+        apkm_input,
+        expected_signature_sha1=policy.EXPECTED_SIGNATURE_SHA1,
+    )
     if not os.path.exists(apkm_input):
         panic(f"Failed to download X apk bundle: {apkm_input}")
 
     download_morphe_cli(include_prereleases=True)
-    download_apksig()
     download_piko_patches(
         include_prereleases=True,
         version=piko_release["tag_name"],

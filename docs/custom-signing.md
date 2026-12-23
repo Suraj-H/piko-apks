@@ -36,22 +36,23 @@ values to `main.py`.
 ## 3. Supported apps and versions
 
 The builder resolves supported versions from the latest piko release at build
-time, intersects them with APKMirror, and picks the highest buildable release.
+time, intersects them with available APKPure versions, and picks the highest
+buildable release. Every downloaded bundle is verified for `arm64-v8a` support,
+SHA-1 checksum, and official developer signing certificate via `apksig`.
 
 ### X/Twitter
 
-- Patches the original APKMirror **APKM** bundle directly
-- Includes [X-Shim](https://gitlab.com/inotia00/x-shim) when required (11.88+)
-- Release tag: `{version}` (example: `12.2.0-release.0`)
+- Downloads the original **XAPK** bundle from APKPure (`api.pureapk.com`) and patches it directly with Morphe
+- Includes [X-Shim](https://gitlab.com/inotia00/x-shim) only for legacy versions (`11.88.0` through `< 12.5.0`); Piko handles `12.5.0-release.0+` natively
+- Release tag: `{version}` (example: `12.19.1-release.0`)
 - Outputs: `x-piko-*`, `twitter-piko-*` (standard + Material You variants)
 
 ### Instagram
 
-- Downloads the original bundle from [Uptodown](https://instagram.en.uptodown.com/android)
-  because APKMirror serves Instagram behind Cloudflare blocks in CI
+- Downloads the original **XAPK** bundle from APKPure (`api.pureapk.com`), falling back to [Uptodown](https://instagram.en.uptodown.com/android) if needed
 - Patches the bundle directly with Morphe (same as X)
 - No X-Shim required
-- Release tag: `ig-{version}` (example: `ig-435.0.0.37.76`)
+- Release tag: `ig-{version}` (example: `ig-458.0.0.58.163`)
 - Outputs:
   - `instagram-piko-v{version}-arm64-v8a.apk`
   - `instagram-piko-amoled-v{version}-arm64-v8a.apk`
@@ -66,8 +67,8 @@ The `Release` workflow runs weekly on Monday at 06:00 UTC.
 
 Rebuild triggers per app:
 
-- resolved app version changed (new target on APKMirror/Uptodown or new piko-supported version)
-- latest x-shim release changed (X only)
+- resolved app version changed (new target on APKPure or new piko-supported version)
+- latest x-shim release changed (X `< 12.5.0` only)
 
 A piko release alone does **not** rebuild an app unless that app's resolved target
 version also changed. Release notes still record the piko version used for the build.

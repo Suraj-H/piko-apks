@@ -10,6 +10,9 @@ from apps.shared import (
     x_version_page,
 )
 
+PACKAGE_NAME = "com.twitter.android"
+EXPECTED_SIGNATURE_SHA1 = "40f3166bb567d3144bca7da466bb948b782270ea"
+
 PIKO_CONSTANTS_PATH = (
     "patches/src/main/kotlin/app/crimera/patches/twitter/utils/Constants.kt"
 )
@@ -43,7 +46,10 @@ def needs_x_shim(version_name: str) -> bool:
         return False
     if version_name == "11.81.0-release.0":
         return False
-    return parse_version_tuple(version_name) >= (11, 88, 0)
+    parsed = parse_version_tuple(version_name)
+    # Piko handles login/XChat natively starting 12.5.0-release.0, and x-shim
+    # 1.7.0 disables all of its patches on 12.5.0-release.0+.
+    return (11, 88, 0) <= parsed < (12, 5, 0)
 
 
 def is_supported_version(version_name: str, supported: tuple[str, ...]) -> bool:
