@@ -3,6 +3,7 @@ import requests
 from download_bins import MORPHE_PATCHES_REPO
 
 PACKAGE_NAME = "com.mobond.mindicator"
+EXPECTED_SIGNATURE_SHA1 = "46745a6e1c82b8a535165720f47bf51aceb8407a"
 PATCH_NAME = "Remove Ads"
 PATCHES_SOURCE = MORPHE_PATCHES_REPO
 

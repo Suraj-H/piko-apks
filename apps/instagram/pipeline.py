@@ -1,13 +1,18 @@
 import os
 
 from apkmirror import Version
+from apps.common.apkpure import (
+    ApkPureError,
+    download_apkpure_bundle,
+    list_version_names,
+)
+from apps.common.bundle import require_arm64_bundle, verify_bundle_signature_sha1
 from apps.instagram import policy, variants
-from apps.instagram.uptodown import download_instagram_apkm
+from apps.instagram.uptodown import UptodownError, download_instagram_apkm
 from apps.shared import (
     PIKO_PATCHES,
     apkm_input_for,
     ensure_build_cache,
-    instagram_version_page,
 )
 from build_metadata import format_release_notes
 from download_bins import (
@@ -25,16 +30,21 @@ def resolve_version(
     manual_version: str | None = None,
 ) -> Version:
     if manual_version:
-        from apps.shared import version_from_manual
-
-        return version_from_manual(APP_ID, manual_version)
+        return Version(version=manual_version, link="")
 
     ordered = sorted(supported_versions, key=policy.parse_version_tuple, reverse=True)
     if not ordered:
         panic("No piko-supported Instagram versions")
 
-    version_name = ordered[0]
-    return Version(version=version_name, link=instagram_version_page(version_name))
+    available = list_version_names(policy.PACKAGE_NAME)
+    for version_name in ordered:
+        if version_name in available:
+            return Version(version=version_name, link="")
+
+    panic(
+        f"Could not find a supported Instagram version on APKPure "
+        f"(supported: {', '.join(ordered)})"
+    )
 
 
 def process(
@@ -51,13 +61,36 @@ def process(
 
     apkm_input = apkm_input_for(APP_ID, latest_version.version)
     ensure_build_cache()
+    download_apksig()
 
-    download_instagram_apkm(latest_version.version, apkm_input)
+    preferred_vc = policy.fetch_preferred_version_code(
+        piko_release["tag_name"],
+        latest_version.version,
+    )
+    try:
+        download_apkpure_bundle(
+            policy.PACKAGE_NAME,
+            latest_version.version,
+            apkm_input,
+            expected_signature_sha1=policy.EXPECTED_SIGNATURE_SHA1,
+            preferred_version_code=preferred_vc,
+        )
+    except ApkPureError as apkpure_error:
+        print(f"APKPure download failed ({apkpure_error}), falling back to Uptodown")
+        try:
+            download_instagram_apkm(latest_version.version, apkm_input)
+        except UptodownError as uptodown_error:
+            panic(
+                f"Failed to download Instagram {latest_version.version} from APKPure "
+                f"({apkpure_error}) and Uptodown ({uptodown_error})"
+            )
+        require_arm64_bundle(apkm_input)
+        verify_bundle_signature_sha1(apkm_input, policy.EXPECTED_SIGNATURE_SHA1)
+
     if not os.path.exists(apkm_input):
         panic(f"Failed to download Instagram apk bundle: {apkm_input}")
 
     download_morphe_cli(include_prereleases=True)
-    download_apksig()
     download_piko_patches(
         include_prereleases=True,
         version=piko_release["tag_name"],

@@ -176,7 +176,12 @@ def patch_apk(
     includes: list[str] | None = None,
     excludes: list[str] | None = None,
     out: str | None = None,
+    patch_options: dict[str, dict[str, str | bool]] | None = None,
+    force_compat: bool = False,
 ):
+    import json
+    import tempfile
+
     if out is None:
         raise ValueError("patch_apk requires an explicit output path")
 
@@ -185,20 +190,61 @@ def patch_apk(
         if os.path.exists(path):
             os.unlink(path)
 
-    command = ["java", "-jar", cli, "patch", "--unsigned", "-o", unsigned_apk]
-    for patch_file in patch_files:
-        command.extend(["-p", patch_file])
+    with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as result_file:
+        result_path = result_file.name
 
-    if includes is not None:
-        for include in includes:
-            command.extend(["-e", include])
+    try:
+        command = [
+            "java",
+            "-jar",
+            cli,
+            "patch",
+            "--unsigned",
+            "-o",
+            unsigned_apk,
+            "-r",
+            result_path,
+        ]
+        if force_compat:
+            command.append("-f")
 
-    if excludes is not None:
-        for exclude in excludes:
-            command.extend(["-d", exclude])
+        for patch_file in patch_files:
+            command.extend(["-p", patch_file])
 
-    command.append(apk)
-    subprocess.run(command, check=True)
+        if includes is not None:
+            for include in includes:
+                if patch_options and include in patch_options:
+                    for key, value in patch_options[include].items():
+                        formatted = str(value).lower() if isinstance(value, bool) else str(value)
+                        command.extend([f"-O{key}={formatted}"])
+                command.extend(["-e", include])
+
+        if excludes is not None:
+            for exclude in excludes:
+                command.extend(["-d", exclude])
+
+        command.append(apk)
+        subprocess.run(command, check=True)
+
+        with open(result_path, encoding="utf-8") as handle:
+            result = json.load(handle)
+
+        applied = result.get("appliedPatches") or []
+        failed = result.get("failedPatches") or []
+        if not result.get("success") or failed or not applied:
+            raise RuntimeError(
+                f"Morphe patching failed or applied no patches for {out}: "
+                f"success={result.get('success')}, applied={len(applied)}, failed={failed}"
+            )
+        missing = [name for name in (includes or []) if name not in applied]
+        if missing:
+            raise RuntimeError(
+                f"Requested patches were not applied for {out}: {missing}"
+            )
+    finally:
+        if os.path.exists(result_path):
+            os.unlink(result_path)
+
     sign_apk(unsigned_apk, out)
     os.unlink(unsigned_apk)
 

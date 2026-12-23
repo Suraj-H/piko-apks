@@ -3,7 +3,6 @@ from apps.shared import MORPHE_CLI
 from utils import patch_apk
 
 COMMON_INCLUDES = [
-    "Enable app downgrading",
     "Hide FAB",
     "Disable chirp font",
     "Add ability to copy media link",

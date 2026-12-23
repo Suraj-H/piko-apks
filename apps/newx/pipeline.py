@@ -1,24 +1,20 @@
 import os
 import shutil
 
-from apkmirror import Version, version_page_exists
-from apps.mindicator.bundle import require_arm64_bundle
+from apkmirror import Version
+from apps.common.apkpure import download_apkpure_bundle, list_version_names
+from apps.common.bundle import require_arm64_bundle, verify_bundle_signature_sha1
 from apps.newx import policy, variants
 from apps.shared import (
     PIKO_PATCHES,
     apkm_input_for,
     ensure_build_cache,
-    select_arm64_bundle_variant,
-    x_version_page,
 )
 from build_metadata import format_newx_release_notes
 from download_bins import download_apksig, download_morphe_cli, download_piko_patches
 from utils import panic, publish_release, report_to_telegram
 
-import apkmirror
-
 APP_ID = "newx"
-APKMIRROR_URL = "https://www.apkmirror.com/apk/x-corp/twitter/"
 
 
 def resolve_version(
@@ -26,23 +22,24 @@ def resolve_version(
     manual_version: str | None = None,
 ) -> Version:
     if manual_version:
-        from apps.shared import version_from_manual
+        return Version(version=manual_version, link="")
 
-        return version_from_manual(APP_ID, manual_version)
+    pinned = policy.resolve_pinned_version(supported_versions)
+    if os.environ.get("LOCAL_APK"):
+        return Version(version=pinned, link="")
 
-    version_name = policy.resolve_pinned_version(supported_versions)
-    link = x_version_page(version_name)
-    if version_page_exists(link):
-        return Version(version=version_name, link=link)
+    available = list_version_names(policy.PACKAGE_NAME)
+    if pinned in available:
+        return Version(version=pinned, link="")
 
-    versions = apkmirror.get_versions(APKMIRROR_URL)
-    by_name = {version.version: version for version in versions}
-    if version_name in by_name:
-        return by_name[version_name]
+    ordered = sorted(supported_versions, key=policy.parse_version_tuple, reverse=True)
+    for version_name in ordered:
+        if version_name in available:
+            return Version(version=version_name, link="")
 
     panic(
-        f"Could not find X {version_name} on APKMirror "
-        f"(checked {link} and recent listing)"
+        f"Could not find a supported NewX version on APKPure "
+        f"(supported: {', '.join(ordered)})"
     )
 
 
@@ -62,23 +59,26 @@ def process(
 
     bundle_input = apkm_input_for(APP_ID, latest_version.version)
     ensure_build_cache()
+    download_apksig()
 
     local_apk = os.environ.get("LOCAL_APK")
     if local_apk:
-        # APKMirror blocks CI runners; LOCAL_APK builds from a bundle the
-        # user downloaded in their own browser.
         shutil.copyfile(local_apk, bundle_input)
+        if not os.path.exists(bundle_input):
+            panic(f"Failed to copy LOCAL_APK bundle: {bundle_input}")
+        require_arm64_bundle(bundle_input)
+        verify_bundle_signature_sha1(bundle_input, policy.EXPECTED_SIGNATURE_SHA1)
     else:
-        variants_list = apkmirror.get_variants(latest_version)
-        download_link = select_arm64_bundle_variant(variants_list)
-        apkmirror.download_apk(download_link, bundle_input)
+        download_apkpure_bundle(
+            policy.PACKAGE_NAME,
+            latest_version.version,
+            bundle_input,
+            expected_signature_sha1=policy.EXPECTED_SIGNATURE_SHA1,
+        )
     if not os.path.exists(bundle_input):
         panic(f"Failed to download X apk bundle: {bundle_input}")
 
-    require_arm64_bundle(bundle_input)
-
     download_morphe_cli(include_prereleases=True)
-    download_apksig()
     download_piko_patches(include_prereleases=True, version=patches_release["tag_name"])
 
     message = format_newx_release_notes(

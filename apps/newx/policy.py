@@ -3,6 +3,8 @@ import requests
 from apps.shared import extract_piko_target_versions
 
 # NewX patches moved from the archived crimera/piko-newx repo into main Piko.
+PACKAGE_NAME = "com.twitter.android"
+EXPECTED_SIGNATURE_SHA1 = "40f3166bb567d3144bca7da466bb948b782270ea"
 PATCHES_SOURCE = "crimera/piko"
 PIKO_CONSTANTS_PATH = "patches/src/main/kotlin/app/crimera/patches/newx/utils/Constants.kt"
 
