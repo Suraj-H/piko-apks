@@ -37,7 +37,6 @@ class AppSpec:
         release: dict,
         *,
         manual_version: str | None = None,
-        x_swipe_release: dict | None = None,
     ) -> None:
         if self.app_id == "x":
             from apps.x.pipeline import resolve_x_shim_version
@@ -51,17 +50,7 @@ class AppSpec:
             )
             return
 
-        if self.app_id == NEWX_APP_ID:
-            self.pipeline_module.process(
-                version,
-                supported,
-                release,
-                manual_version=manual_version,
-                x_swipe_release=x_swipe_release,
-            )
-            return
-
-        if self.app_id == MINDICATOR_APP_ID:
+        if self.app_id in (MINDICATOR_APP_ID, NEWX_APP_ID):
             self.pipeline_module.process(
                 version,
                 supported,

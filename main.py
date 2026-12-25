@@ -10,7 +10,6 @@ from constants import REPO
 from download_bins import (
     get_latest_morphe_patches_release,
     get_latest_piko_release,
-    get_latest_x_swipe_release,
     normalize_morphe_tag,
 )
 import github
@@ -28,10 +27,6 @@ def build_newx_app(*, manual_version: str | None = None) -> None:
     patches_version = patches_release["tag_name"].removeprefix("v")
     print(f"[newx] Latest piko release: {patches_release['tag_name']}")
 
-    x_swipe_release = get_latest_x_swipe_release(include_prereleases=True)
-    x_swipe_version = x_swipe_release["tag_name"].removeprefix("v")
-    print(f"[newx] Latest x-swipe-patch release: {x_swipe_release['tag_name']}")
-
     supported_versions = policy.fetch_supported_versions(patches_release["tag_name"])
     print(f"[newx] Piko-supported NewX versions: {', '.join(supported_versions)}")
 
@@ -47,7 +42,6 @@ def build_newx_app(*, manual_version: str | None = None) -> None:
         last_release,
         force=is_force_build(),
         patches_version=patches_version,
-        x_swipe_version=x_swipe_version,
     )
     if not decision.build:
         log_decision(decision)
@@ -59,7 +53,6 @@ def build_newx_app(*, manual_version: str | None = None) -> None:
         supported_versions,
         patches_release,
         manual_version=manual_version,
-        x_swipe_release=x_swipe_release,
     )
 
 

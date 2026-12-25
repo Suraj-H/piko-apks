@@ -20,24 +20,6 @@ DEFAULT_EXCLUDES: tuple[str, ...] = (
 
 TWITTER_BRANDING_PATCH = "NewX: Restore Twitter branding"
 
-# richomeless/x-swipe-patch integration:
-# - Ambient mode, Duck other audio, and Swipe video to dismiss are disabled by
-#   default in x-swipe-patch, so enable them explicitly.
-# - Exclude "Bypass country withheld restrictions" so its precompiled
-#   withheld.mpe DEX (containing a hardcoded AWS Lambda URL) is never merged.
-# - Exclude "Import/Export login token" to avoid plaintext OAuth token
-#   clipboard export.
-X_SWIPE_SOURCE = "richomeless/x-swipe-patch"
-X_SWIPE_INCLUDES: tuple[str, ...] = (
-    "Ambient mode",
-    "Duck other audio",
-    "Swipe video to dismiss",
-)
-X_SWIPE_EXCLUDES: tuple[str, ...] = (
-    "Bypass country withheld restrictions",
-    "Import/Export login token",
-)
-
 
 def parse_version_tuple(version: str) -> tuple[int, ...]:
     base = version.split("-", maxsplit=1)[0]
