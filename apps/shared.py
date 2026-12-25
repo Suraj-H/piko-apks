@@ -7,6 +7,7 @@ APKM_INPUT_DIR = "build-cache"
 PIKO_PATCHES = "bins/patches.mpp"
 MORPHE_PATCHES = "bins/morphe-patches.mpp"
 X_SHIM_PATCHES = "bins/x-shim.mpp"
+X_SWIPE_PATCHES = "bins/x-swipe-patches.mpp"
 MORPHE_CLI = "bins/morphe-cli.jar"
 
 

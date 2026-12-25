@@ -169,6 +169,17 @@ def sign_apk(unsigned_apk: str, signed_apk: str) -> None:
     )
 
 
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class PatchBundle:
+    path: str
+    includes: tuple[str, ...] = ()
+    excludes: tuple[str, ...] = ()
+    options: dict[str, dict[str, str | bool]] | None = None
+
+
 def patch_apk(
     cli: str,
     patch_files: list[str],
@@ -178,6 +189,7 @@ def patch_apk(
     out: str | None = None,
     patch_options: dict[str, dict[str, str | bool]] | None = None,
     force_compat: bool = False,
+    bundles: list[PatchBundle] | None = None,
 ):
     import json
     import tempfile
@@ -193,6 +205,7 @@ def patch_apk(
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as result_file:
         result_path = result_file.name
 
+    expected_includes: list[str] = []
     try:
         command = [
             "java",
@@ -208,20 +221,35 @@ def patch_apk(
         if force_compat:
             command.append("-f")
 
-        for patch_file in patch_files:
-            command.extend(["-p", patch_file])
+        if bundles is not None:
+            # Morphe CLI scopes -O/-e/-d flags to the preceding -p bundle.
+            for bundle in bundles:
+                command.extend(["-p", bundle.path])
+                for include in bundle.includes:
+                    if bundle.options and include in bundle.options:
+                        for key, value in bundle.options[include].items():
+                            formatted = str(value).lower() if isinstance(value, bool) else str(value)
+                            command.extend([f"-O{key}={formatted}"])
+                    command.extend(["-e", include])
+                    expected_includes.append(include)
+                for exclude in bundle.excludes:
+                    command.extend(["-d", exclude])
+        else:
+            for patch_file in patch_files:
+                command.extend(["-p", patch_file])
 
-        if includes is not None:
-            for include in includes:
-                if patch_options and include in patch_options:
-                    for key, value in patch_options[include].items():
-                        formatted = str(value).lower() if isinstance(value, bool) else str(value)
-                        command.extend([f"-O{key}={formatted}"])
-                command.extend(["-e", include])
+            if includes is not None:
+                for include in includes:
+                    if patch_options and include in patch_options:
+                        for key, value in patch_options[include].items():
+                            formatted = str(value).lower() if isinstance(value, bool) else str(value)
+                            command.extend([f"-O{key}={formatted}"])
+                    command.extend(["-e", include])
+                    expected_includes.append(include)
 
-        if excludes is not None:
-            for exclude in excludes:
-                command.extend(["-d", exclude])
+            if excludes is not None:
+                for exclude in excludes:
+                    command.extend(["-d", exclude])
 
         command.append(apk)
         subprocess.run(command, check=True)
@@ -236,7 +264,7 @@ def patch_apk(
                 f"Morphe patching failed or applied no patches for {out}: "
                 f"success={result.get('success')}, applied={len(applied)}, failed={failed}"
             )
-        missing = [name for name in (includes or []) if name not in applied]
+        missing = [name for name in expected_includes if name not in applied]
         if missing:
             raise RuntimeError(
                 f"Requested patches were not applied for {out}: {missing}"

@@ -30,6 +30,7 @@ def evaluate_build(
     *,
     force: bool = False,
     patches_version: str | None = None,
+    x_swipe_version: str | None = None,
 ) -> BuildDecision:
     if force:
         return BuildDecision(app_id, True, app_version, ("force",))
@@ -64,6 +65,12 @@ def evaluate_build(
         if metadata.patches_version != patches_version:
             reasons.append(
                 f"patches {metadata.patches_version} -> {patches_version}"
+            )
+
+    if app_id == NEWX_APP_ID and x_swipe_version is not None:
+        if metadata.x_swipe_version != x_swipe_version:
+            reasons.append(
+                f"x-swipe {metadata.x_swipe_version or 'none'} -> {x_swipe_version}"
             )
 
     return BuildDecision(app_id, bool(reasons), app_version, tuple(reasons))
