@@ -35,11 +35,10 @@ class ParsedBuildMetadata:
     x_shim_version: str | None = None
     patches_source: str | None = None
     patches_version: str | None = None
-    x_swipe_version: str | None = None
 
 
 _METADATA_LINE = re.compile(
-    r"^- (app|app_version|piko_version|x_shim_version|x_version|patches_source|patches_version|x_swipe_version): (.+)$",
+    r"^- (app|app_version|piko_version|x_shim_version|x_version|patches_source|patches_version): (.+)$",
     re.MULTILINE,
 )
 
@@ -101,7 +100,6 @@ def parse_build_metadata(body: str) -> ParsedBuildMetadata | None:
             app_version=app_version,
             patches_source=patches_source,
             patches_version=patches_version,
-            x_swipe_version=values.get("x_swipe_version"),
         )
 
     piko_version = values.get("piko_version")
@@ -139,19 +137,14 @@ def format_newx_metadata(
     app_version: str,
     patches_source: str,
     patches_version: str,
-    *,
-    x_swipe_version: str | None = None,
 ) -> str:
-    lines = [
-        "Build metadata:",
-        "- app: newx",
-        f"- app_version: {app_version}",
-        f"- patches_source: {patches_source}",
-        f"- patches_version: {patches_version}",
-    ]
-    if x_swipe_version:
-        lines.append(f"- x_swipe_version: {x_swipe_version}")
-    return "\n".join(lines)
+    return (
+        "Build metadata:\n"
+        "- app: newx\n"
+        f"- app_version: {app_version}\n"
+        f"- patches_source: {patches_source}\n"
+        f"- patches_version: {patches_version}"
+    )
 
 
 def format_newx_release_notes(
@@ -159,24 +152,11 @@ def format_newx_release_notes(
     patches_tag: str,
     patches_url: str,
     patches_source: str,
-    *,
-    x_swipe_tag: str | None = None,
-    x_swipe_url: str | None = None,
 ) -> str:
     patches_version = patches_tag.removeprefix("v")
-    x_swipe_version = x_swipe_tag.removeprefix("v") if x_swipe_tag else None
-    metadata = format_newx_metadata(
-        app_version,
-        patches_source,
-        patches_version,
-        x_swipe_version=x_swipe_version,
-    )
-    changelog_lines = [f"[piko-{patches_tag}]({patches_url})"]
-    if x_swipe_tag and x_swipe_url:
-        changelog_lines.append(f"[x-swipe-patch-{x_swipe_tag}]({x_swipe_url})")
-    changelogs = "\n".join(changelog_lines)
+    metadata = format_newx_metadata(app_version, patches_source, patches_version)
     return f"""Changelogs:
-{changelogs}
+[piko-{patches_tag}]({patches_url})
 
 X {app_version} (NewX)
 

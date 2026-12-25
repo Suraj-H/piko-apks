@@ -11,7 +11,6 @@ X_SHIM_VERSION = os.environ.get("X_SHIM_VERSION")
 APKSIG_VERSION = os.environ.get("APKSIG_VERSION", "8.7.3")
 X_SHIM_BUNDLE_URL = "https://gitlab.com/inotia00/x-shim/-/raw/main/patches-bundle.json"
 MORPHE_PATCHES_REPO = "rushiranpise/morphe-patches"
-X_SWIPE_REPO = "richomeless/x-swipe-patch"
 
 
 def normalize_morphe_tag(tag: str) -> str:
@@ -160,28 +159,6 @@ def download_x_shim(version: str | None = None):
     )
     download(url, "bins/x-shim.mpp")
     return resolved_version
-
-
-def get_latest_x_swipe_release(include_prereleases: bool = True) -> dict:
-    return get_latest_github_release(
-        X_SWIPE_REPO,
-        include_prereleases=include_prereleases,
-    )
-
-
-def download_x_swipe_patches(
-    include_prereleases: bool = True,
-    version: str | None = None,
-):
-    print("Downloading x-swipe patches")
-    return download_release_asset(
-        X_SWIPE_REPO,
-        r"^patches-.*\.mpp$",
-        "bins",
-        "x-swipe-patches.mpp",
-        include_prereleases=include_prereleases,
-        version=version,
-    )
 
 
 def download_apksig(version: str = APKSIG_VERSION):

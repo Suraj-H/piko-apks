@@ -1,6 +1,6 @@
 # Piko APK builds
 
-Automated builds of patched APKs for **X/Twitter**, **Instagram** (via [Piko](https://github.com/crimera/piko)), **NewX** (via Piko's NewX patches + [x-swipe-patch](https://github.com/richomeless/x-swipe-patch), excluding `Bypass country withheld restrictions` and `Import/Export login token`; [piko-newx](https://github.com/crimera/piko-newx) is archived), and **m-Indicator** (via [morphe-patches](https://github.com/rushiranpise/morphe-patches)).
+Automated builds of patched APKs for **X/Twitter**, **Instagram** (via [Piko](https://github.com/crimera/piko)), **NewX** (via Piko's NewX patches; [piko-newx](https://github.com/crimera/piko-newx) is archived), and **m-Indicator** (via [morphe-patches](https://github.com/rushiranpise/morphe-patches)).
 
 Planned repo rename: `piko-apks` (currently may still be named `twitter-apk` on GitHub).
 
