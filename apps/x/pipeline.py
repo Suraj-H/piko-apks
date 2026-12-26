@@ -98,7 +98,7 @@ def process(
         output_files,
         message,
         latest_version.version,
-        mark_latest=True,
+        mark_latest=False,
     )
     report_to_telegram(tag=tag)
 
