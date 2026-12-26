@@ -29,6 +29,7 @@ def evaluate_build(
     last_release: GithubRelease | None,
     *,
     force: bool = False,
+    piko_version: str | None = None,
     patches_version: str | None = None,
 ) -> BuildDecision:
     if force:
@@ -54,6 +55,10 @@ def evaluate_build(
     reasons: list[str] = []
     if metadata.app_version != app_version:
         reasons.append(f"app {metadata.app_version} -> {app_version}")
+
+    if app_id in SCHEDULED_APP_IDS and piko_version is not None:
+        if metadata.piko_version != piko_version:
+            reasons.append(f"piko {metadata.piko_version} -> {piko_version}")
 
     if app_id == "x":
         shim = normalize_shim_version(x_shim_version)

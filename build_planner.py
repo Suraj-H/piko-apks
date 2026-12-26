@@ -56,6 +56,7 @@ def create_build_plan(*, force: bool = False) -> BuildPlan:
             x_shim_version,
             last_release,
             force=force,
+            piko_version=piko_ref,
         )
         log_decision(decision)
         decisions[app_id] = decision

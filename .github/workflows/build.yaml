@@ -5,8 +5,21 @@ on:
     - cron: "0 6 * * 1"
   workflow_dispatch:
     inputs:
+      app:
+        description: "App to build ('scheduled' runs the plan for x and instagram)"
+        type: choice
+        options:
+          - scheduled
+          - x
+          - instagram
+          - newx
+          - mindicator
+        default: scheduled
+      version_input:
+        description: "Optional version override (ignored when app is 'scheduled')"
+        required: false
       force:
-        description: "Rebuild even if app/x-shim versions are unchanged"
+        description: "Rebuild even if versions are unchanged"
         type: boolean
         default: false
 
@@ -17,19 +30,20 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     outputs:
-      build_x: ${{ steps.plan.outputs.build_x }}
-      build_instagram: ${{ steps.plan.outputs.build_instagram }}
+      apps: ${{ steps.plan.outputs.apps }}
       any_build: ${{ steps.plan.outputs.any_build }}
     steps:
       - uses: actions/checkout@v5
 
       - name: Install uv
+        if: github.event_name == 'schedule' || github.event.inputs.app == 'scheduled' || github.event.inputs.app == ''
         uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.13"
           enable-cache: true
 
       - name: Install dependencies
+        if: github.event_name == 'schedule' || github.event.inputs.app == 'scheduled' || github.event.inputs.app == ''
         run: uv sync --frozen
 
       - name: Evaluate build plan
@@ -37,20 +51,33 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FORCE_BUILD: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.force == 'true' && '1' || '' }}
+          DISPATCH_APP: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.app || 'scheduled' }}
         run: |
           set -euo pipefail
+          if [ "$DISPATCH_APP" != "scheduled" ] && [ -n "$DISPATCH_APP" ]; then
+            apps_json="$(jq -cn --arg app "$DISPATCH_APP" '[$app]')"
+            echo "apps=$apps_json" >> "$GITHUB_OUTPUT"
+            echo "any_build=true" >> "$GITHUB_OUTPUT"
+            echo "Direct dispatch: $apps_json"
+            exit 0
+          fi
           plan_json="$(uv run main.py --plan)"
           echo "$plan_json"
-          echo "build_x=$(echo "$plan_json" | jq -r '.apps.x.build')" >> "$GITHUB_OUTPUT"
-          echo "build_instagram=$(echo "$plan_json" | jq -r '.apps.instagram.build')" >> "$GITHUB_OUTPUT"
-          echo "any_build=$(echo "$plan_json" | jq -r '.any_build')" >> "$GITHUB_OUTPUT"
+          apps_json="$(echo "$plan_json" | jq -c '[.apps | to_entries[] | select(.value.build) | .key]')"
+          any_build="$(echo "$plan_json" | jq -r '.any_build')"
+          echo "apps=$apps_json" >> "$GITHUB_OUTPUT"
+          echo "any_build=$any_build" >> "$GITHUB_OUTPUT"
 
-  build-x:
+  build:
     needs: plan
-    if: needs.plan.outputs.build_x == 'true'
+    if: needs.plan.outputs.any_build == 'true'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.plan.outputs.apps) }}
     concurrency:
-      group: piko-release-x
+      group: piko-release-${{ matrix.app }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v5
@@ -93,76 +120,21 @@ jobs:
 
       - name: Build and publish release
         env:
+          APP: ${{ matrix.app }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
           TG_THREAD_ID: ${{ secrets.TG_THREAD_ID }}
           FORCE_BUILD: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.force == 'true' && '1' || '' }}
+          VERSION_INPUT: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.app != 'scheduled' && github.event.inputs.version_input || '' }}
           APK_KEYSTORE_PATH: signing/release.keystore
           APK_KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD != '' && secrets.APK_KEYSTORE_PASSWORD || '123456789' }}
           APK_KEY_ALIAS: ${{ secrets.APK_KEY_ALIAS != '' && secrets.APK_KEY_ALIAS || 'jhc' }}
           APK_KEY_PASSWORD: ${{ secrets.APK_KEY_PASSWORD != '' && secrets.APK_KEY_PASSWORD || '123456789' }}
         run: |
           mkdir -p bins
-          uv run main.py --app x
-
-  build-instagram:
-    needs: plan
-    if: needs.plan.outputs.build_instagram == 'true'
-    runs-on: ubuntu-latest
-    concurrency:
-      group: piko-release-instagram
-      cancel-in-progress: true
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up java
-        uses: actions/setup-java@v5
-        with:
-          distribution: "zulu"
-          java-version: "21"
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
-        with:
-          python-version: "3.13"
-          enable-cache: true
-
-      - name: Install dependencies
-        run: uv sync --frozen
-
-      - name: Restore signing keystore
-        env:
-          APK_KEYSTORE_BASE64: ${{ secrets.APK_KEYSTORE_BASE64 }}
-          APK_KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD != '' && secrets.APK_KEYSTORE_PASSWORD || '123456789' }}
-          APK_KEY_ALIAS: ${{ secrets.APK_KEY_ALIAS != '' && secrets.APK_KEY_ALIAS || 'jhc' }}
-          APK_KEY_PASSWORD: ${{ secrets.APK_KEY_PASSWORD != '' && secrets.APK_KEY_PASSWORD || '123456789' }}
-        run: |
-          mkdir -p signing
-          if [ -n "${APK_KEYSTORE_BASE64:-}" ]; then
-            : "${APK_KEYSTORE_PASSWORD:?Missing APK_KEYSTORE_PASSWORD secret}"
-            : "${APK_KEY_ALIAS:?Missing APK_KEY_ALIAS secret}"
-            : "${APK_KEY_PASSWORD:?Missing APK_KEY_PASSWORD secret}"
-            printf '%s' "$APK_KEYSTORE_BASE64" | base64 --decode > signing/release.keystore
+          if [ -n "$VERSION_INPUT" ]; then
+            uv run main.py --app "$APP" --m 1 --v "$VERSION_INPUT"
           else
-            echo "No APK_KEYSTORE_BASE64 secret; using committed ks.keystore (stock defaults)"
-            cp ks.keystore signing/release.keystore
-            echo "APK_KEYSTORE_PASSWORD=123456789" >> "$GITHUB_ENV"
-            echo "APK_KEY_ALIAS=jhc" >> "$GITHUB_ENV"
-            echo "APK_KEY_PASSWORD=123456789" >> "$GITHUB_ENV"
+            uv run main.py --app "$APP"
           fi
-
-      - name: Build and publish release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TG_TOKEN: ${{ secrets.TG_TOKEN }}
-          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
-          TG_THREAD_ID: ${{ secrets.TG_THREAD_ID }}
-          FORCE_BUILD: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.force == 'true' && '1' || '' }}
-          APK_KEYSTORE_PATH: signing/release.keystore
-          APK_KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD != '' && secrets.APK_KEYSTORE_PASSWORD || '123456789' }}
-          APK_KEY_ALIAS: ${{ secrets.APK_KEY_ALIAS != '' && secrets.APK_KEY_ALIAS || 'jhc' }}
-          APK_KEY_PASSWORD: ${{ secrets.APK_KEY_PASSWORD != '' && secrets.APK_KEY_PASSWORD || '123456789' }}
-        run: |
-          mkdir -p bins
-          uv run main.py --app instagram
