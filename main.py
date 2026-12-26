@@ -123,6 +123,7 @@ def build_app(app_id: str, *, manual_version: str | None = None) -> None:
         x_shim_version,
         last_release,
         force=is_force_build(),
+        piko_version=piko_ref,
     )
     if not decision.build:
         log_decision(decision)

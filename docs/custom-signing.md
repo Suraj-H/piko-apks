@@ -68,15 +68,14 @@ The `Release` workflow runs weekly on Monday at 06:00 UTC.
 Rebuild triggers per app:
 
 - resolved app version changed (new target on APKPure or new piko-supported version)
+- latest Piko release tag changed (`x`, `instagram`, and `newx`)
+- latest morphe-patches release changed (`mindicator`)
 - latest x-shim release changed (X `< 12.5.0` only)
-
-A piko release alone does **not** rebuild an app unless that app's resolved target
-version also changed. Release notes still record the piko version used for the build.
 
 Use `workflow_dispatch` with `force: true` to rebuild anyway.
 
-Manual version builds are available in `Release - manual` with `app` and
-`version` inputs.
+Manual single-app or pinned-version builds use the same **Release** workflow via
+`app`, `version_input`, and `force` inputs.
 
 ## 5. Telegram notifications (optional)
 

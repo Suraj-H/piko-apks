@@ -33,7 +33,7 @@ uv run main.py --app mindicator --m 1 --v 18.0.365
 uv run main.py --app newx --m 1 --v 12.53.0-prod.01
 ```
 
-Dispatch **Release - m-Indicator** or **Release - NewX** in GitHub Actions for CI builds (optional `version_input` override, `force` to rebuild unchanged pins).
+Dispatch **Release** in GitHub Actions for CI builds (choose `scheduled` for the `x`/`instagram` plan, or a single app: `x`, `instagram`, `newx`, `mindicator`; optional `version_input` override and `force` toggle).
 
 See [docs/custom-signing.md](docs/custom-signing.md) for keystore and GitHub Secrets setup.
 
